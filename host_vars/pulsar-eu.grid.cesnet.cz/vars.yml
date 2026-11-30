@@ -1,0 +1,35 @@
+pulsar_package_version: 0.15.16
+
+# Galaxy/Pulsar user setup
+pulsar:
+  user_name: galaxyeu
+  uid: 5430
+  gid: 10000
+  group: meta
+  nfs_home: "praha5-elixir"
+  nfs_prefix: pulsar-eu
+
+miniconda_channels:
+  - 'bioconda'
+  - 'conda-forge'
+  - 'r'
+  - 'anaconda'
+miniconda_prefix: "{{ csnt_pulsar_network_homedir }}/miniconda3"
+miniconda_exec: "{{ miniconda_prefix }}/bin/mamba"
+
+csnt_pulsar_package_change_dir: "{{ pulsar_root }}/venv/lib/python3.13/site-packages/pulsar/client"
+csnt_dependency_resolvers:
+  - type: conda
+    auto_init: true
+    auto_install: true
+    ensure_channels: "{{ miniconda_channels|join(',') }}"
+    exec: "{{ miniconda_exec }}"
+    prefix: "{{ miniconda_prefix }}"
+csnt_install_nfs_conda: true
+csnt_use_recursive_rsync: yes
+
+# Put your Galaxy server's fully qualified domain name (FQDN) (or the FQDN of the RabbitMQ server) above.
+rabbitmq_hostname: "mq.galaxyproject.eu" # DEMON: Important to have proper FQDN of connected Galaxy server (or at least RabbitMQ server)
+rabbitmq_vhost: "/pulsar/galaxy_cz01" # DEMON: must be the same rabbitmq vhost set for communication between Galaxy and Pulsar set on Galaxy side
+rabbitmq_user: "galaxy_cz01"
+rabbitmq_port: 5671 # DEMON: must be port where to contact RabbitMQ server
