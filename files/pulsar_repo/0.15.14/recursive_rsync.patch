@@ -1,27 +1,31 @@
---- a/staging/__init__.py    2026-05-05 00:09:44.381594787 +0200
-+++ b/staging/__init__.py    2026-05-05 00:12:14.175296482 +0200
-@@ -358,3 +358,18 @@
+--- a/staging/__init__.py
++++ b/staging/__init__.py
+@@ -358,3 +358,22 @@
          files_directory = "{}_files{}".format(basename(output_file)[0:-len(".dat")], self.path_helper.separator)
          names = filter(lambda o: o.startswith(files_directory), self.output_directory_contents)
          return dict(map(lambda name: (local_path(name), name), names))
 +
 +    def output_extra_files_dir(self, output_file):
 +        """
-+        Returns dict mapping local path to remote name.
++        Returns dict mapping local path to remote name of the output's extra
++        files directory, so that it is transferred recursively as a whole.
++
++        Returns an empty dict if the job produced no extra files for this
++        output - otherwise the transfer (e.g. rsync's remote ``mkdir -p``)
++        creates an empty ``dataset_*_files`` directory on the Galaxy side.
 +        """
-+        print(output_file)
 +        output_directory = dirname(output_file)
 +
 +        def local_path(name):
 +            return join(output_directory, self.path_helper.local_name(name))
 +
 +        name = "{}_files{}".format(basename(output_file)[0:-len(".dat")], self.path_helper.separator)
-+        edir = dict()
-+        edir[local_path(name)] = name
-+        return edir
++        if not any(o.startswith(name) for o in self.output_directory_contents):
++            return {}
++        return {local_path(name): name}
 
---- a/staging/down.py     2026-05-05 00:12:46.458249361 +0200
-+++ b/staging/down.py     2026-05-05 00:15:54.391439324 +0200
+--- a/staging/down.py
++++ b/staging/down.py
 @@ -118,7 +118,7 @@
              if output_generated:
                  self._attempt_collect_output('output', output_file)
@@ -31,8 +35,9 @@
                  self._attempt_collect_output('output', path=galaxy_path, name=pulsar)
              # else not output generated, do not attempt download.
  
---- a/transport/ssh.py    2026-05-04 16:02:17.470665842 +0200
-+++ b/transport/ssh.py    2026-05-05 00:19:04.621400669 +0200
+
+--- a/transport/ssh.py
++++ b/transport/ssh.py
 @@ -7,6 +7,7 @@
  def rsync_get_file(uri_from, uri_to, user, host, port, key):
      cmd = [
@@ -50,3 +55,4 @@
          '-e',
          'ssh -i {} -p {} {}'.format(key, port, ' '.join(SSH_OPTIONS)),
          uri_from,
+

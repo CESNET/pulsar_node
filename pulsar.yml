@@ -34,6 +34,17 @@
       become_user: "{{ pulsar.user_name }}"
 
   post_tasks:
+    # pip does not reinstall an already installed version, so start from the
+    # pristine package to be able to apply a changed revision of the patch.
+    - name: Reinstall pristine pulsar package before patching
+      ansible.builtin.pip:
+        name: "{{ pulsar_package_name }}"
+        version: "{{ pulsar_package_version }}"
+        virtualenv: "{{ pulsar_venv_dir }}"
+        extra_args: "--force-reinstall --no-deps"
+      become: yes
+      become_user: "{{ pulsar.user_name }}"
+      when: csnt_use_recursive_rsync
     - name: Apply recursive rsync changes in pulsar package
       ansible.posix.patch:
         src: "files/pulsar_repo/{{ pulsar_package_version }}/recursive_rsync.patch"
